@@ -1,0 +1,93 @@
+<?php
+
+/**
+ * Implements hook_block_info
+ */
+function whos_online_block_info() {
+  $blocks = array();
+  
+  
+  // Too dynamic to cache.
+  $blocks['online']['info'] = t('Who\'s online');
+  $blocks['online']['description'] = t('This block displays users who are currently or recently online.');
+  // $blocks['online']['cache'] = BACKDROP_NO_CACHE;
+  // $blocks['online']['properties']['administrative'] = TRUE;
+  
+  return $blocks;
+}
+
+
+/**
+ * Implements hook_block_configure().
+ */
+function whos_online_block_configure($delta = '', $settings = array()) {
+    
+  switch ($delta) {
+      
+    case 'online':
+      $period = backdrop_map_assoc(array(30, 60, 120, 180, 300, 600, 900, 1800, 2700, 3600, 5400, 7200, 10800, 21600, 43200, 86400), 'format_interval');
+      $form['whos_online_block_seconds_online'] = array(
+        '#type' => 'select', 
+        '#title' => t('User activity'), 
+        '#default_value' => $settings['whos_online_block_seconds_online'] ?? 900, 
+        '#options' => $period, 
+        '#description' => t('A user is considered online for this long after they have last viewed a page.'),        
+      );
+      
+      $form['whos_online_block_max_list_count'] = array(
+        '#type' => 'select', 
+        '#title' => t('User list length'), 
+        '#default_value' => $settings['whos_online_block_max_list_count'] ?? 10, 
+        '#options' => backdrop_map_assoc(array(0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100)), 
+        '#description' => t('Maximum number of currently online users to display.')        
+      );
+      
+      return $form;
+  }
+  
+} 
+
+
+
+/**
+ * Implements hook_block_view().
+ */
+function whos_online_block_view($delta = '', $settings = array(), $contexts = array()) {
+  
+  $block = array();
+  
+  switch ($delta) {
+          
+    case 'online':
+      if (user_access('access content')) {
+        // Count users active within the defined period.
+        $interval = REQUEST_TIME - ($settings['whos_online_block_seconds_online'] ?? 900);
+        
+        // Perform database queries to gather online user lists. We use s.timestamp
+        // rather than u.access because it is much faster.
+        $authenticated_count = db_query("SELECT COUNT(DISTINCT s.uid) FROM {sessions} s 
+                                          WHERE s.timestamp >= :timestamp 
+                                          AND s.uid > 0", array(':timestamp' => $interval))->fetchField();
+        
+        $output = '<p>' . format_plural($authenticated_count, 'There is currently 1 user online.', 'There are currently @count users online.') . '</p>';
+        
+        // Display a list of currently online users.
+        $max_users = $settings['whos_online_block_max_list_count'] ?? 10;
+        if ($authenticated_count && $max_users) {
+          $items = db_query_range('SELECT u.uid, u.name, MAX(s.timestamp) AS max_timestamp 
+                                    FROM {users} u 
+                                    INNER JOIN {sessions} s ON u.uid = s.uid 
+                                    WHERE s.timestamp >= :interval 
+                                    AND s.uid > 0 
+                                    GROUP BY u.uid, u.name 
+                                    ORDER BY max_timestamp DESC', 0, $max_users, array(':interval' => $interval))->fetchAll();
+          $output .= theme('user_list', array('users' => $items));
+        }
+        
+        $block['subject'] = t('Who\'s online');
+        $block['content'] = $output;
+      }
+      return $block;
+  }
+}
+

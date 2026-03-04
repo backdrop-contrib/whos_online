@@ -1,0 +1,4 @@
+name = Who's online
+description = Provides classic "Who's Online" block.
+type = module
+backdrop = 1.x
