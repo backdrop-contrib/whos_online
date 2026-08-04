@@ -8,7 +8,7 @@ solution to make it available, this is the module for you.
 ## Possible Future Blocks
 
 If there are other blocks or varient ideas for the Who's Online block,
-please start an issue or submit a PR!
+please start an issue or submit a PR.
 
 
 
@@ -29,5 +29,19 @@ please start an issue or submit a PR!
 
 ## Current Maintainers
 
-* [Richard Peacock](https://github.com/swampopus) - Created for Backdrop
+* [Richard Peacock](https://github.com/swampopus)
 * Seeking additional maintainers.
+
+
+Credits
+-------
+
+- Created for Backdrop CMS by [Richard Peacock](https://github.com/swampopus)
+- Development sponsored by [FlightPath Academics](https://flightpathacademics.com)
+
+
+License
+-------
+
+This project is GPL v2 software. See the LICENSE.txt file in this directory for
+complete text.
